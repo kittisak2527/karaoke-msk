@@ -8,6 +8,20 @@ export function rulesFor(uid) {
       '.read': owner, '.write': owner,
       passes: { $id: { '.read': 'auth != null' } },
       claims: { $id: { '.read': 'auth != null', '.write': `${mine} && root.child('passes/' + $id).exists()`, uid: { '.validate': 'newData.val() === auth.uid' }, dev: { '.validate': text(40) }, $other: { '.validate': false } } },
+      promo: { '.read': true },
+      trials: { // สิทธิ์ใช้ฟรี: บัญชีละครั้ง เริ่มได้เฉพาะตอนเปิดโปรโมชั่น และแก้เวลาเองไม่ได้
+        '.indexOn': ['start'],
+        $uid: {
+          '.read': 'auth != null && auth.uid === $uid',
+          '.write': "auth != null && auth.uid === $uid && !data.exists() && newData.exists() && root.child('promo/on').val() === true",
+          '.validate': "newData.hasChildren(['name', 'email', 'start'])",
+          name: { '.validate': text(100) },
+          email: { '.validate': '(data.exists() && newData.val() === data.val()) || newData.val() === auth.token.email' },
+          start: { '.validate': '(data.exists() && newData.val() === data.val()) || (!data.exists() && newData.val() === now)' },
+          off: { '.validate': `newData.isBoolean() && ${owner}` },
+          $other: { '.validate': false },
+        },
+      },
       sessions: {
         '.indexOn': ['start'],
         $sid: {
@@ -16,8 +30,8 @@ export function rulesFor(uid) {
           uid: { '.validate': 'newData.val() === auth.uid' },
           name: { '.validate': text(100) },
           email: { '.validate': 'newData.val() === auth.token.email' },
-          pass: { '.validate': "newData.isString() && root.child('passes/' + newData.val()).exists() && (!data.exists() || newData.val() === data.val())" },
-          shop: { '.validate': "newData.val() === root.child('passes/' + newData.parent().child('pass').val() + '/n').val()" },
+          pass: { '.validate': "newData.isString() && (root.child('passes/' + newData.val()).exists() || (newData.val() === 'TRIAL' && root.child('trials/' + auth.uid).exists())) && (!data.exists() || newData.val() === data.val())" },
+          shop: { '.validate': "(newData.parent().child('pass').val() === 'TRIAL' && newData.val() === 'TRIAL') || newData.val() === root.child('passes/' + newData.parent().child('pass').val() + '/n').val()" },
           start: { '.validate': '(data.exists() && newData.val() === data.val()) || (!data.exists() && newData.val() === now)' },
           last: { '.validate': 'newData.val() === now' },
           on: { '.validate': 'newData.isBoolean()' },

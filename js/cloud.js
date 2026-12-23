@@ -37,6 +37,13 @@ export async function claim(id, dev) { // รหัสที่จำกัด 1
   try { await soon(D.set(at('claims/' + id), { uid: cloud.user.uid, dev })); return true; } catch (e) { if (denied(e)) return false; throw e; }
 }
 
+// โปรโมชั่นใช้ฟรี
+const mine = () => at('trials/' + cloud.user.uid);
+export const watchPromo = cb => D.onValue(at('promo/on'), s => cb(s.val() === true), () => cb(false));
+export const getTrial = async () => (await soon(D.get(mine()))).val();
+export const startTrial = () => soon(D.set(mine(), { name: (cloud.user.displayName || cloud.user.email).slice(0, 100), email: cloud.user.email, start: D.serverTimestamp() }));
+export const watchTrial = cb => D.onValue(mine(), s => cb(s.val()), () => {});
+
 // บันทึกเวลาเข้าใช้ ถ้าเน็ตหลุดหรือปิดหน้าเว็บ เซิร์ฟเวอร์จะปิดรายการให้เอง
 export function openSession(pass) {
   let ref = null, beat = 0, dead = false, linked = false; const u = cloud.user, ts = D.serverTimestamp;
@@ -59,15 +66,21 @@ export function openSession(pass) {
 export const savePass = (id, rec) => soon(D.set(at('passes/' + id), rec));
 export const patchPass = (id, rec) => soon(D.update(at('passes/' + id), rec));
 export const freeClaim = id => soon(D.remove(at('claims/' + id)));
+export const setPromo = on => soon(D.set(at('promo'), { on }));
+export const patchTrial = (uid, rec) => soon(D.update(at('trials/' + uid), rec));
+export const freeTrial = uid => soon(D.remove(at('trials/' + uid)));
 export function watchAll(cb, fail) {
   const list = s => Object.entries(s.val() || {}).map(([id, v]) => ({ id, ...v }));
   const offs = [
     D.onValue(at('passes'), s => cb('passes', list(s)), fail), D.onValue(at('claims'), s => cb('claims', list(s)), fail),
+    D.onValue(at('trials'), s => cb('trials', list(s)), fail), D.onValue(at('promo'), s => cb('promo', s.val() || {}), fail),
     D.onValue(D.query(at('sessions'), D.orderByChild('start'), D.limitToLast(1000)), s => cb('sessions', list(s)), fail),
   ];
   return () => offs.forEach(f => f());
 }
 export async function prune(days) {
-  const old = (await soon(D.get(D.query(at('sessions'), D.orderByChild('start'), D.endAt(Date.now() - days * 864e5))))).val();
-  if (old) await D.update(at('sessions'), Object.fromEntries(Object.keys(old).map(k => [k, null])));
+  for (const p of ['sessions', 'trials']) {
+    const old = (await soon(D.get(D.query(at(p), D.orderByChild('start'), D.endAt(Date.now() - days * 864e5))))).val();
+    if (old) await D.update(at(p), Object.fromEntries(Object.keys(old).map(k => [k, null])));
+  }
 }

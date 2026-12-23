@@ -23,5 +23,8 @@ export const FIREBASE = {
   projectId: 'karaoke-msk',
   appId: '1:438020047491:web:a701e096e87a85c7a591b6',
 };
+// โปรโมชั่นใช้ฟรี (เปิดหรือปิดได้ที่หน้า "ผู้ใช้งาน"): ล็อกอินใช้ได้กี่ชั่วโมง และไม่ล็อกอินลองได้กี่นาที
+export const TRIAL_HOURS = 5;
+export const GUEST_MINUTES = 30;
 // ลบประวัติการใช้งานที่เก่ากว่ากี่วัน
 export const KEEP_DAYS = 90;

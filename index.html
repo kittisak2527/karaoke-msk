@@ -18,6 +18,12 @@
   <form id="gateform">
     <p class="gatetitle" id="appname"></p>
     <p>แอปของ <b class="ownername"></b></p>
+    <div id="promo" hidden>
+      <b>สมาชิกใหม่ ใช้ฟรี</b>
+      <button type="button" id="trialgo" class="btn main"></button>
+      <button type="button" id="guestgo" class="btn"></button>
+      <span class="or">หรือ</span>
+    </div>
     <div id="codebox">
     <label for="code">วางรหัสหรือลิงก์ที่ได้รับ</label>
     <input id="code" type="password" autocomplete="off" spellcheck="false">
@@ -26,10 +32,10 @@
     <div id="loginbox" hidden>
       <p>รหัสของ <b id="loginshop"></b> เข้าสู่ระบบเพื่อเริ่มใช้งาน</p>
       <button type="button" id="glogin" class="btn main">เข้าสู่ระบบด้วย Google</button>
-      <p class="privacy">เมื่อเข้าสู่ระบบ แอปจะเก็บชื่อ อีเมล ร้าน และเวลาเข้าออก เพื่อดูแลสิทธิ์การใช้งาน เจ้าของแอปเห็นข้อมูลนี้คนเดียว และลบเมื่อครบ <span id="keepdays"></span> วัน ขอดูหรือขอลบข้อมูลได้ตามเบอร์ด้านล่าง</p>
       <button type="button" id="othercode" class="link">ใช้รหัสอื่น</button>
     </div>
     <p id="gatemsg" role="status" aria-live="polite"></p>
+    <p id="privacy" class="privacy" hidden>เมื่อเข้าสู่ระบบ แอปจะเก็บชื่อ อีเมล ร้าน และเวลาเข้าออก เพื่อดูแลสิทธิ์การใช้งาน เจ้าของแอปเห็นข้อมูลนี้คนเดียว และลบเมื่อครบ <span id="keepdays"></span> วัน ขอดูหรือขอลบข้อมูลได้ตามเบอร์ด้านล่าง</p>
     <p class="contact"></p>
   </form>
 </div>
@@ -127,6 +133,9 @@
     <div id="stats"><div><b id="nlive"></b>กำลังใช้งาน</div><div><b id="ntoday"></b>คนวันนี้</div><div><b id="npass"></b>รหัสที่ใช้ได้</div></div>
     <h3>กำลังใช้งานตอนนี้</h3><ul id="live" class="rows"></ul>
     <h3>รหัสร้าน</h3><ul id="passlist" class="rows"></ul>
+    <h3>โปรโมชั่นใช้ฟรี <span id="ntrial"></span></h3>
+    <label class="check"><input id="promoon" type="checkbox"> <span id="promotext"></span></label>
+    <ul id="triallist" class="rows"></ul>
     <div class="row"><h3>ประวัติการใช้งาน</h3><button type="button" id="csv" class="btn small">ดาวน์โหลดเป็น Excel (CSV)</button></div>
     <input id="hq" type="search" placeholder="ค้นชื่อ ร้าน หรือวันที่" aria-label="ค้นประวัติ">
     <div class="scroll"><table><thead><tr><th>วันที่</th><th>เวลา</th><th>ใช้นาน</th><th>ชื่อ</th><th>ร้าน</th></tr></thead><tbody id="history"></tbody></table></div>

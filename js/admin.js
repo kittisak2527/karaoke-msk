@@ -1,14 +1,15 @@
 // หน้าดูผู้ใช้งานของเจ้าของ
-import { cloud, start, signIn, signOut, watchAll, patchPass, freeClaim, prune, denied } from './cloud.js';
+import { cloud, start, signIn, signOut, watchAll, patchPass, freeClaim, setPromo, patchTrial, freeTrial, prune, denied } from './cloud.js';
 import { rulesFor } from './rules.js';
 import { leftText } from './license.js';
-import { KEEP_DAYS } from './config.js';
+import { KEEP_DAYS, TRIAL_HOURS, GUEST_MINUTES } from './config.js';
 import { pref } from './store.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const day = ms => new Date(ms).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
 const hm = ms => new Date(ms).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+const shopOf = s => s.pass === 'TRIAL' ? 'ใช้ฟรี' : s.shop;
 let data = {}, stop = null, timer, clock, copyLink;
 
 export const online = (s, now) => s.on === true && now - s.last < 3 * 60000; // เครื่องค้างจนไม่ส่งสัญญาณเกิน 3 นาที ถือว่าออกแล้ว
@@ -25,7 +26,7 @@ function draw() {
   const now = clock() * 1000, ses = [...(data.sessions || [])].sort((a, b) => b.start - a.start), live = ses.filter(s => online(s, now)), passes = [...(data.passes || [])].sort((a, b) => b.e - a.e);
   const mid = new Date(now).setHours(0, 0, 0, 0), today = ses.filter(s => s.last >= mid);
   $('nlive').textContent = live.length; $('ntoday').textContent = new Set(today.map(s => s.uid)).size; $('npass').textContent = passes.filter(p => !p.off && p.e * 1000 > now).length;
-  $('live').replaceChildren(...(live.length ? live.map(s => el('li', {}, el('i', { className: 'dot' }), el('div', { className: 't' }, el('b', { textContent: s.name }), el('small', { textContent: `${s.shop} · ${s.email}` })), el('span', { textContent: `เข้า ${hm(s.start)} · ${usedText(s, now)}` }))) : [el('li', { className: 'none', textContent: 'ตอนนี้ไม่มีคนใช้งาน' })]));
+  $('live').replaceChildren(...(live.length ? live.map(s => el('li', {}, el('i', { className: 'dot' }), el('div', { className: 't' }, el('b', { textContent: s.name }), el('small', { textContent: `${shopOf(s)} · ${s.email}` })), el('span', { textContent: `เข้า ${hm(s.start)} · ${usedText(s, now)}` }))) : [el('li', { className: 'none', textContent: 'ตอนนี้ไม่มีคนใช้งาน' })]));
 
   const links = Object.fromEntries(pref.get('issued', []).map(p => [p.id, p.link]));
   $('passlist').replaceChildren(...(passes.length ? passes.map(p => {
@@ -37,8 +38,18 @@ function draw() {
       ...(held ? [b('ปลดเครื่อง', act(() => freeClaim(p.id)))] : []), ...(links[p.id] ? [b('คัดลอกลิงก์', e => copyLink(links[p.id], e.target))] : []));
   }) : [el('li', { className: 'none', textContent: 'ยังไม่ได้ออกรหัส กด "ออกรหัสให้ร้าน"' })]));
 
-  const q = $('hq').value.trim().toLowerCase(), hit = ses.filter(s => !q || `${s.name} ${s.email} ${s.shop} ${day(s.start)}`.toLowerCase().includes(q));
-  $('history').replaceChildren(...hit.slice(0, 200).map(s => el('tr', {}, ...[day(s.start), `${hm(s.start)}–${online(s, now) ? 'ตอนนี้' : hm(s.last)}`, usedText(s, now), s.name, s.shop].map(textContent => el('td', { textContent })))));
+  const trials = [...(data.trials || [])].sort((a, b) => b.start - a.start);
+  $('promoon').checked = data.promo?.on === true; $('ntrial').textContent = trials.length ? `(${trials.length} คน)` : '';
+  $('triallist').replaceChildren(...(trials.length ? trials.slice(0, 100).map(t => {
+    const left = t.start / 1000 + TRIAL_HOURS * 3600 - now / 1000;
+    const b = (textContent, onclick) => el('button', { type: 'button', className: 'btn small', textContent, onclick });
+    return el('li', { className: t.off || left <= 0 ? 'dim' : '' }, el('div', { className: 't' }, el('b', { textContent: t.name }), el('small', { textContent: `${t.off ? 'ยกเลิกแล้ว' : left > 0 ? 'เหลือ ' + leftText(left) : 'หมดเวลา'} · เริ่ม ${day(t.start)} ${hm(t.start)} · ${t.email}` })),
+      ...(left <= 0 ? [] : t.off ? [b('เปิดใช้', act(() => patchTrial(t.id, { off: null })))] : [b('ยกเลิก', act(() => patchTrial(t.id, { off: true })))]),
+      b('ให้สิทธิ์ใหม่', act(() => freeTrial(t.id))));
+  }) : [el('li', { className: 'none', textContent: 'ยังไม่มีคนล็อกอินใช้ฟรี' })]));
+
+  const q = $('hq').value.trim().toLowerCase(), hit = ses.filter(s => !q || `${s.name} ${s.email} ${shopOf(s)} ${day(s.start)}`.toLowerCase().includes(q));
+  $('history').replaceChildren(...hit.slice(0, 200).map(s => el('tr', {}, ...[day(s.start), `${hm(s.start)}–${online(s, now) ? 'ตอนนี้' : hm(s.last)}`, usedText(s, now), s.name, shopOf(s)].map(textContent => el('td', { textContent })))));
   $('hnote').textContent = !hit.length ? 'ยังไม่มีประวัติ' : hit.length > 200 ? `แสดง 200 จาก ${hit.length} รายการ ค้นหาเพื่อดูรายการอื่น` : `${hit.length} รายการ`;
   draw.hit = hit; draw.now = now;
 }
@@ -49,7 +60,7 @@ function setup(msg) { // ยังไม่ผ่านกฎฐานข้อ�
 function connect() {
   $('adminlogin').hidden = !!cloud.user; $('rulesbox').hidden = true; $('board').hidden = true; if (!cloud.user) return say('');
   say('กำลังโหลด…'); stop?.(); data = {};
-  stop = watchAll((k, v) => { data[k] = v; if (data.passes && data.claims && data.sessions) { say(''); $('board').hidden = false; draw(); } }, e => { stop?.(); stop = null; setup(denied(e) ? '' : 'อ่านฐานข้อมูลไม่ได้'); });
+  stop = watchAll((k, v) => { data[k] = v; if (data.passes && data.claims && data.sessions && data.trials && data.promo) { say(''); $('board').hidden = false; draw(); } }, e => { stop?.(); stop = null; setup(denied(e) ? '' : 'อ่านฐานข้อมูลไม่ได้'); });
   prune(KEEP_DAYS).catch(() => {});
 }
 
@@ -61,9 +72,11 @@ export function initAdmin(o) {
   $('adminclose').onclick = () => $('admindlg').close();
   $('admingo').onclick = async () => { try { await signIn(); connect(); } catch (e) { say(e.message); } };
   $('adminout').onclick = async () => { stop?.(); stop = null; await signOut(); connect(); };
+  $('promotext').textContent = `เปิดให้ใช้ฟรี (ล็อกอิน ${TRIAL_HOURS} ชม. ไม่ล็อกอิน ${GUEST_MINUTES} นาที)`;
+  $('promoon').onchange = async e => { const on = e.target.checked; await act(() => setPromo(on))(e); draw(); };
   $('adminretry').onclick = connect; $('copyrules').onclick = e => o.copy($('rules').value, e.target); $('hq').oninput = draw;
   $('csv').onclick = () => {
-    const rows = [['วันที่', 'เข้า', 'ออก', 'นาที', 'ชื่อ', 'อีเมล', 'ร้าน', 'เลขที่รหัส'], ...draw.hit.map(s => [day(s.start), hm(s.start), online(s, draw.now) ? '' : hm(s.last), Math.round((s.last - s.start) / 60000), s.name, s.email, s.shop, s.pass])];
+    const rows = [['วันที่', 'เข้า', 'ออก', 'นาที', 'ชื่อ', 'อีเมล', 'ร้าน', 'เลขที่รหัส'], ...draw.hit.map(s => [day(s.start), hm(s.start), online(s, draw.now) ? '' : hm(s.last), Math.round((s.last - s.start) / 60000), s.name, s.email, shopOf(s), s.pass])];
     const a = el('a', { href: URL.createObjectURL(new Blob([csv(rows)], { type: 'text/csv' })), download: 'ประวัติคาราโอเกะ.csv' }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   };
 }

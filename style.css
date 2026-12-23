@@ -133,7 +133,10 @@ code{padding:1px 6px;border-radius:5px;background:var(--deep);user-select:all;ov
 #issued li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
 
 /* ล็อกอินและหน้าผู้ใช้งาน */
-#codebox,#loginbox{display:grid;gap:12px}
+#promo,#codebox,#loginbox{display:grid;gap:12px}
+#promo b{color:var(--gold);font-size:20px}
+.or{color:var(--soft)}
+#gatemsg:empty{display:none}
 .privacy{font-size:14px;color:var(--soft)}
 #admindlg{width:min(900px,calc(100vw - 24px));max-width:none;max-height:92vh}
 #admindlg h2,#admindlg h3{margin:0}
