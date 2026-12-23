@@ -38,11 +38,13 @@
   <div id="bulbs" aria-hidden="true"></div>
   <div class="slot" id="slotL"></div>
   <main id="center">
+    <div id="head">
     <h1>คาราโอเกะปีใหม่</h1>
     <form id="searchform">
       <input id="q" type="search" placeholder="ชื่อเพลง หรือวางลิงก์ YouTube" autocomplete="off" aria-label="ชื่อเพลงหรือลิงก์ YouTube">
       <button class="btn main">ค้นหา</button>
     </form>
+    </div>
     <div id="renew" role="alert" hidden><div><b id="renewtext"></b><span class="contact"></span></div><button id="renewok" class="btn">รับทราบ</button></div>
     <div id="screen">
       <div id="welcome">
@@ -71,17 +73,19 @@
       <button id="full" class="btn">เต็มจอ</button>
     </div>
     <p id="msg" role="status" aria-live="polite"></p>
-    <p id="credit">แอปของ <b class="ownername"></b> <span id="license"></span> <button id="switch" class="link" hidden>ออกจากระบบ</button> <button id="makepass" class="link" hidden>ออกรหัสให้ร้าน</button> <button id="openadmin" class="link" hidden>ผู้ใช้งาน</button></p>
+    <p id="credit">แอปของ <b class="ownername"></b> <span id="license"></span> <button id="switch" class="link" hidden>ออกจากระบบ</button> <button id="makepass" class="link" hidden>ออกรหัสให้ร้าน</button> <button id="openadmin" class="link" hidden>ผู้ใช้งาน</button> <button id="logout" class="link" hidden>ออกจากโหมดเจ้าของ</button></p>
   </main>
   <div class="slot" id="slotR"></div>
 </section>
 
-<section id="mixer" aria-label="ปรับเสียง">
+<section id="mixer" aria-label="ปรับเสียงและขนาด">
   <label class="knob"><span>เสียงเพลง <output id="volv">90%</output></span><input id="vol" type="range" min="0" max="100" value="90"></label>
   <label class="knob" id="cutknob"><span>ลดเสียงร้องเดิม <output id="cutv">ปิด</output></span><input id="cut" type="range" min="0" max="100" value="0"></label>
   <label class="knob"><span>เสียงไมค์ในคลิป <output id="micv">120%</output></span><input id="micvol" type="range" min="0" max="300" value="120"></label>
   <label class="knob"><span>เสียงก้อง <output id="echov">25%</output></span><input id="echo" type="range" min="0" max="70" value="25"></label>
   <label class="knob"><span>เลื่อนดนตรีให้ตรงเสียงร้อง <output id="syncv"></output></span><input id="sync" type="range" min="0" max="400" step="5" value="60"></label>
+  <label class="knob" id="sizeknob"><span>ขนาดจอ <output id="sizev">100%</output></span><input id="size" type="range" min="60" max="150" step="5" value="100"></label>
+  <label class="knob"><span>ขนาดแดนเซอร์ <output id="dancerv">80%</output></span><input id="dancer" type="range" min="0" max="100" step="5" value="80"></label>
   <div class="knob mic"><button id="mic" class="btn">เปิดไมค์</button><div id="micbar"><i></i></div></div>
   <label class="check"><input id="mon" type="checkbox"> ฟังเสียงตัวเอง (ใส่หูฟังเท่านั้น)</label>
   <label class="check"><input id="auto" type="checkbox"> อัดทุกเพลงอัตโนมัติ</label>
@@ -143,7 +147,6 @@
   <p id="passmsg" role="status" aria-live="polite"></p>
   <div id="passout" class="row" hidden><input id="passlink" readonly aria-label="ลิงก์สำหรับร้าน"><button type="button" id="copypass" class="btn main">คัดลอกลิงก์</button></div>
   <ul id="issued"></ul>
-  <button type="button" id="logout" class="link">ล็อกแอปในเครื่องนี้</button>
 </dialog>
 
 <dialog id="keydlg">

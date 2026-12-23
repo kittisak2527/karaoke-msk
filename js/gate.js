@@ -65,7 +65,7 @@ const tokenIn = s => (s.match(/[\w-]{20,}\.[\w-]{80,}/) || [])[0];
 
 function badge() {
   const p = access.pass; if (!p) return;
-  $('makepass').hidden = !p.o; $('openadmin').hidden = !p.o || !cloud.on;
+  $('makepass').hidden = $('logout').hidden = !p.o; $('openadmin').hidden = !p.o || !cloud.on;
   $('license').textContent = p.o ? 'โหมดเจ้าของ' : `ใช้ที่ ${p.n} · ${p.e > now() ? 'เหลือ ' + leftText(p.e - now()) : 'หมดเวลา'}`;
   const left = p.o ? Infinity : p.e - now(), due = left <= WARN_MINUTES * 60 && left <= snooze;
   $('renew').hidden = !due;
@@ -142,7 +142,7 @@ export async function initGate(o) {
   $('makepass').onclick = openMaker; $('passgo').onclick = create; $('passclose').onclick = () => $('passdlg').close();
   $('copypass').onclick = () => copy($('passlink').value, $('copypass'));
   for (const b of $('quick').children) b.onclick = () => { const f = new Date($('from').value || now() * 1000); $('until').value = local(new Date(+f + b.dataset.h * 36e5)); };
-  $('logout').onclick = async () => { $('passdlg').close(); signer = null; access.pass = null; pref.set('pass', ''); if (cloud.user) await signOut(); await lock('ล็อกแอปแล้ว'); };
+  $('logout').onclick = async () => { $('passdlg').close(); signer = null; access.pass = null; pref.set('pass', ''); if (cloud.user) await signOut(); await lock('ออกจากโหมดเจ้าของแล้ว วางลิงก์ร้านหรือรหัสเจ้าของเพื่อเข้าใหม่'); };
 
   await syncClock(); setInterval(syncClock, 3e5);
   const fromLink = async () => { const t = location.hash.startsWith('#pass=') && tokenIn(location.hash); if (!t) return null; history.replaceState(null, '', location.pathname + location.search); return useToken(t); };

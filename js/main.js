@@ -87,9 +87,13 @@ async function setKey(n) {
 }
 
 /* ---------- คิว ---------- */
+function toStage() { // กดร้องจากด้านล่าง แล้วกลับขึ้นมาให้เห็นจอกับปุ่มควบคุม
+  const fits = $('stage').offsetHeight <= innerHeight + 20, y = fits ? 0 : $('screen').getBoundingClientRect().top + scrollY - 10;
+  scrollTo({ top: y, behavior: calm ? 'auto' : 'smooth' });
+}
 function add(song, start) {
   song.id = ++uid; app.queue.push(song);
-  if (start || !app.cur) playSong(song); else { drawQueue(); say(`เพิ่ม "${song.title}" ในคิวแล้ว`); }
+  if (start || !app.cur) { playSong(song); toStage(); } else { drawQueue(); say(`เพิ่ม "${song.title}" ในคิวแล้ว`); }
   keep();
 }
 const keep = () => pref.set('queue', app.queue.filter(s => s.kind === 'yt').map(s => ({ vid: s.vid, title: s.title })));
@@ -98,7 +102,7 @@ function drawQueue() {
   $('queue').replaceChildren(...(app.queue.length ? app.queue.map((s, i) => el('li', { className: s === app.cur ? 'cur' : '' },
     el('div', { className: 't' }, el('b', { textContent: s.title }), el('small', { textContent: s === app.cur ? 'กำลังเล่น' : s.kind === 'yt' ? 'YouTube' : 'ไฟล์ในเครื่อง' })),
     ...(s === app.cur ? [] : [
-      el('button', { className: 'btn', textContent: 'ร้อง', ariaLabel: 'ร้อง ' + s.title, onclick: () => playSong(s) }),
+      el('button', { className: 'btn', textContent: 'ร้อง', ariaLabel: 'ร้อง ' + s.title, onclick: () => { playSong(s); toStage(); } }),
       ...(i ? [el('button', { className: 'btn', textContent: '↑', ariaLabel: 'เลื่อนขึ้น ' + s.title, onclick: () => { [app.queue[i - 1], app.queue[i]] = [s, app.queue[i - 1]]; drawQueue(); keep(); } })] : []),
       el('button', { className: 'btn', textContent: 'ลบ', ariaLabel: 'ลบ ' + s.title, onclick: () => { app.queue.splice(app.queue.indexOf(s), 1); if (s.url) URL.revokeObjectURL(s.url); drawQueue(); keep(); } }),
     ]))) : [el('li', { className: 'none', textContent: 'ยังไม่มีเพลงในคิว' })]));
@@ -140,7 +144,7 @@ $('searchform').onsubmit = async e => {
     const list = await search(words, apiKey());
     if (!list.length) return note('ไม่พบเพลงนี้ ลองพิมพ์ชื่อนักร้องเพิ่ม');
     $('results').replaceChildren(...list.map(v => el('li', {}, el('img', { src: v.img, alt: '', loading: 'lazy' }), el('div', { className: 't' }, el('b', { textContent: v.title }), el('small', { textContent: v.by })),
-      el('button', { className: 'btn main', textContent: 'ร้องเลย', onclick: () => { addVideo(v.id, v.title, true); scrollTo({ top: 0, behavior: 'smooth' }); } }), el('button', { className: 'btn', textContent: 'เข้าคิว', onclick: () => addVideo(v.id, v.title) }))));
+      el('button', { className: 'btn main', textContent: 'ร้องเลย', onclick: () => addVideo(v.id, v.title, true) }), el('button', { className: 'btn', textContent: 'เข้าคิว', onclick: () => addVideo(v.id, v.title) }))));
   } catch (err) { note(err.message); }
 };
 const showResults = () => $('find').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
@@ -175,6 +179,10 @@ function applyMix() {
 }
 for (const id of ['vol', 'cut', 'micvol', 'echo', 'sync']) { $(id).value = pref.get(id, $(id).value); $(id).oninput = () => { pref.set(id, $(id).value); applyMix(); }; }
 $('mon').onchange = applyMix;
+for (const id of ['size', 'dancer']) {
+  const show = () => { const v = +$(id).value; $(id + 'v').textContent = v ? v + '%' : 'ซ่อน'; document.documentElement.style.setProperty('--' + id, v / 100); };
+  $(id).value = pref.get(id, $(id).value); $(id).oninput = () => { pref.set(id, $(id).value); show(); }; show();
+}
 $('auto').checked = pref.get('auto', false); $('auto').onchange = () => pref.set('auto', $('auto').checked);
 
 async function openMic() {
