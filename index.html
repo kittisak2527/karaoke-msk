@@ -102,7 +102,7 @@
     <h2>เลือกเพลง</h2>
     <div class="row">
       <label class="check"><input id="kara" type="checkbox" checked> หาเวอร์ชันคาราโอเกะ</label>
-      <button id="keybtn" class="link">ตั้งค่า API key</button>
+      <button id="keybtn" class="link">ใช้ API key ของตัวเอง</button>
     </div>
     <button id="pick" class="drop">เปิดไฟล์เพลงในเครื่อง <small>MP3, M4A, WAV, MP4 และเนื้อเพลง .lrc ชื่อเดียวกัน ลากมาวางได้</small></button>
     <input id="files" type="file" multiple hidden accept="audio/*,video/mp4,video/webm,.lrc,.txt">
@@ -136,6 +136,10 @@
     <h3>โปรโมชั่นใช้ฟรี <span id="ntrial"></span></h3>
     <label class="check"><input id="promoon" type="checkbox"> <span id="promotext"></span></label>
     <ul id="triallist" class="rows"></ul>
+    <h3>คีย์ค้นเพลงกลาง</h3>
+    <p id="ykstate"></p>
+    <form id="ykform" class="row"><input id="ykey" type="password" autocomplete="off" placeholder="วาง YouTube API key" aria-label="คีย์ค้นเพลงกลาง"><button id="yksave" class="btn small main">บันทึกคีย์กลาง</button><button type="button" id="ykdel" class="btn small" hidden>เอาออก</button></form>
+    <p id="ykmsg" role="status" aria-live="polite"></p>
     <div class="row"><h3>ประวัติการใช้งาน</h3><button type="button" id="csv" class="btn small">ดาวน์โหลดเป็น Excel (CSV)</button></div>
     <input id="hq" type="search" placeholder="ค้นชื่อ ร้าน หรือวันที่" aria-label="ค้นประวัติ">
     <div class="scroll"><table><thead><tr><th>วันที่</th><th>เวลา</th><th>ใช้นาน</th><th>ชื่อ</th><th>ร้าน</th></tr></thead><tbody id="history"></tbody></table></div>
@@ -149,7 +153,7 @@
   <label class="field">ชื่อร้านหรือผู้ใช้<input id="shop" maxlength="40" autocomplete="off"></label>
   <div class="two"><label class="field">เริ่มใช้<input id="from" type="datetime-local"></label><label class="field">หมดเวลา<input id="until" type="datetime-local"></label></div>
   <div id="quick" class="row"><button type="button" class="btn small" data-h="3">3 ชั่วโมง</button><button type="button" class="btn small" data-h="24">1 วัน</button><button type="button" class="btn small" data-h="168">7 วัน</button><button type="button" class="btn small" data-h="720">30 วัน</button></div>
-  <label class="check"><input id="sharekey" type="checkbox"> ให้ร้านค้นเพลงด้วย API key ของฉัน (คนที่ได้ลิงก์จะเห็นคีย์ได้)</label>
+  <label class="check" id="sharerow"><input id="sharekey" type="checkbox"> ให้ร้านค้นเพลงด้วย API key ของฉัน (คนที่ได้ลิงก์จะเห็นคีย์ได้)</label>
   <label class="check" id="onerow" hidden><input id="oneonly" type="checkbox" checked> ใช้ได้ทีละ 1 เครื่อง</label>
   <label class="field" id="ownerrow">รหัสเจ้าของ<input id="ownercode" type="password" autocomplete="off"></label>
   <div class="row"><button type="button" id="passgo" class="btn main">สร้างลิงก์</button><button type="button" id="passclose" class="btn">ปิด</button></div>
@@ -160,7 +164,8 @@
 
 <dialog id="keydlg">
   <form method="dialog">
-    <h2>ค้นเพลง YouTube ในแอปนี้</h2>
+    <h2>ใช้ API key ของตัวเอง (ไม่บังคับ)</h2>
+    <p>ปกติล็อกอินแล้วค้นเพลงได้เลย ใช้ส่วนนี้เมื่อโควตารวมหมดบ่อย</p>
     <ol>
       <li>เปิด <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API v3</a> แล้วกด <b>Enable</b> (ถ้าเห็นปุ่ม Disable API แปลว่าเปิดแล้ว)</li>
       <li>เปิด <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Credentials</a> กด <b>Create credentials</b> แล้วเลือก <b>API key</b></li>
@@ -169,7 +174,7 @@
       <li>คัดลอกคีย์มาวางด้านล่าง</li>
     </ol>
     <input id="key" type="password" autocomplete="off" placeholder="API key" aria-label="API key">
-    <p>คีย์เก็บในเบราว์เซอร์เครื่องนี้เท่านั้น ถ้ายังไม่มีคีย์ ใช้วิธีวางลิงก์ YouTube ได้</p>
+    <p>คีย์เก็บในเบราว์เซอร์เครื่องนี้เท่านั้น เว้นว่างแล้วบันทึกเพื่อกลับไปใช้คีย์กลาง</p>
     <div class="row"><button class="btn main" value="save">บันทึกคีย์</button><button class="btn" value="cancel">ปิด</button></div>
   </form>
 </dialog>

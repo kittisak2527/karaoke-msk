@@ -156,7 +156,7 @@ async function create() {
 }
 function openMaker() {
   const t = new Date(now() * 1000); $('from').value = local(t); $('until').value = local(new Date(+t + 864e5));
-  $('ownerrow').hidden = !!signer; $('passout').hidden = true; $('passmsg').textContent = ''; $('sharekey').disabled = !pref.get('ytkey', ''); if ($('sharekey').disabled) $('sharekey').checked = false;
+  $('ownerrow').hidden = !!signer; $('passout').hidden = true; $('passmsg').textContent = ''; $('sharerow').hidden = cloud.on; $('sharekey').disabled = cloud.on || !pref.get('ytkey', ''); if ($('sharekey').disabled) $('sharekey').checked = false;
   $('onerow').hidden = !cloud.on; if (cloud.on) start().catch(() => {});
   drawIssued(); $('passdlg').showModal();
 }

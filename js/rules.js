@@ -9,6 +9,7 @@ export function rulesFor(uid) {
       passes: { $id: { '.read': 'auth != null' } },
       claims: { $id: { '.read': 'auth != null', '.write': `${mine} && root.child('passes/' + $id).exists()`, uid: { '.validate': 'newData.val() === auth.uid' }, dev: { '.validate': text(40) }, $other: { '.validate': false } } },
       promo: { '.read': true },
+      search: { key: { '.read': 'auth != null' } }, // คีย์ค้นเพลงกลาง: คนที่ล็อกอินอ่านได้ เจ้าของแก้ได้คนเดียว
       trials: { // สิทธิ์ใช้ฟรี: บัญชีละครั้ง เริ่มได้เฉพาะตอนเปิดโปรโมชั่น และแก้เวลาเองไม่ได้
         '.indexOn': ['start'],
         $uid: {

@@ -58,17 +58,23 @@ const plain = s => new DOMParser().parseFromString(s, 'text/html').documentEleme
 export async function search(q, key) {
   const u = new URL('https://www.googleapis.com/youtube/v3/search');
   u.search = new URLSearchParams({ part: 'snippet', type: 'video', videoEmbeddable: 'true', maxResults: 15, regionCode: 'TH', relevanceLanguage: 'th', q, key });
+  return (await ask(u)).filter(i => i.id?.videoId).map(i => ({ id: i.id.videoId, title: plain(i.snippet.title), by: plain(i.snippet.channelTitle), img: `https://i.ytimg.com/vi/${i.id.videoId}/mqdefault.jpg` }));
+}
+// ตรวจว่าคีย์ใช้ได้ ใช้โควตาน้อยกว่าการค้นหามาก
+export const checkKey = key => ask('https://www.googleapis.com/youtube/v3/videos?' + new URLSearchParams({ part: 'id', id: 'dQw4w9WgXcQ', key }));
+
+async function ask(u) {
   let res; try { res = await fetch(u); } catch { throw new Error('ต่ออินเทอร์เน็ตไม่ได้ ลองใหม่อีกครั้ง'); }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const why = JSON.stringify(data.error || '');
     if (/quota|rateLimit/i.test(why)) throw new Error('โควตาค้นหาของวันนี้หมดแล้ว วางลิงก์ YouTube แทนได้');
-    if (/API_KEY_INVALID|API key not valid/i.test(why)) throw new Error('API key ไม่ถูกต้อง กด "ตั้งค่า API key" เพื่อแก้ไข');
+    if (/API_KEY_INVALID|API key not valid/i.test(why)) throw new Error('API key ไม่ถูกต้อง ตรวจว่าคัดลอกมาครบ');
     if (/referer|referrer/i.test(why)) throw new Error('API key นี้ไม่อนุญาตเว็บนี้ เพิ่มที่อยู่เว็บในหน้า Google Cloud');
     if (/accessNotConfigured|SERVICE_DISABLED/i.test(why)) throw new Error('ยังไม่ได้เปิด YouTube Data API v3 ในโปรเจกต์ Google Cloud');
     throw new Error(`ค้นหาไม่สำเร็จ (รหัส ${res.status})`);
   }
-  return (data.items || []).filter(i => i.id?.videoId).map(i => ({ id: i.id.videoId, title: plain(i.snippet.title), by: plain(i.snippet.channelTitle), img: `https://i.ytimg.com/vi/${i.id.videoId}/mqdefault.jpg` }));
+  return data.items || [];
 }
 
 export async function videoTitle(id) {

@@ -5,6 +5,7 @@ import { parseVideoId, parseLyrics, titleInfo, songName, clock, safeName, baseNa
 import { allTakes, saveTake, dropTake, pref } from './store.js';
 import { YOUTUBE_API_KEY } from './config.js';
 import { access, initGate, lock } from './gate.js';
+import { sharedKey } from './cloud.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -127,30 +128,37 @@ async function addFiles(list) {
 }
 
 /* ---------- ค้นหา ---------- */
-const apiKey = () => pref.get('ytkey', '') || access.pass?.k || YOUTUBE_API_KEY;
+const ownKey = () => pref.get('ytkey', '');
+const apiKey = async () => ownKey() || await sharedKey() || access.pass?.k || YOUTUBE_API_KEY;
+const WEEK = 7 * 864e5, found = () => Object.fromEntries(Object.entries(pref.get('found', {})).filter(([, v]) => Date.now() - v.t < WEEK));
+async function lookup(words, key) { // ค้นคำเดิมใน 7 วัน ใช้ผลที่จำไว้ ไม่เสียโควตาซ้ำ
+  const q = words.toLowerCase().replace(/\s+/g, ' '), old = found()[q]; if (old) return old.list;
+  const list = await search(words, key);
+  if (list.length) pref.set('found', Object.fromEntries([[q, { t: Date.now(), list }], ...Object.entries(found()).filter(([k]) => k !== q)].slice(0, 60)));
+  return list;
+}
+const byHand = (msg, words) => $('results').replaceChildren(el('li', { className: 'none' }, msg + ' ',
+  el('a', { href: 'https://www.youtube.com/results?search_query=' + encodeURIComponent(words), target: '_blank', rel: 'noopener', textContent: `ค้น "${words}" บน YouTube` }), ' แล้วคัดลอกลิงก์มาวางในช่องค้นหา'));
 $('searchform').onsubmit = async e => {
   e.preventDefault();
   const q = $('q').value.trim(); if (!q) return $('q').focus();
   const vid = parseVideoId(q); if (vid) { $('q').value = ''; return addVideo(vid); }
   if (/^https?:\/\//i.test(q)) return say('ลิงก์นี้ไม่ใช่วิดีโอ YouTube');
   const words = $('kara').checked && !/คาราโอเกะ|karaoke/i.test(q) ? q + ' คาราโอเกะ' : q;
-  if (!apiKey()) {
-    showResults();
-    return $('results').replaceChildren(el('li', { className: 'none' }, 'ยังไม่ได้ตั้งค่า API key จึงค้นในแอปไม่ได้ ',
-      el('a', { href: 'https://www.youtube.com/results?search_query=' + encodeURIComponent(words), target: '_blank', rel: 'noopener', textContent: `ค้น "${words}" บน YouTube` }), ' แล้วคัดลอกลิงก์มาวางในช่องค้นหา หรือ ', el('button', { className: 'link', textContent: 'ดูวิธีขอ API key ฟรี', onclick: () => $('keybtn').click() })));
-  }
   note('กำลังค้นหา…'); showResults();
   try {
-    const list = await search(words, apiKey());
+    const key = await apiKey();
+    if (!key) return byHand(access.pass?.free === 'guest' ? 'ล็อกอิน Google เพื่อค้นเพลงในแอป หรือ' : 'ตอนนี้ค้นเพลงในแอปไม่ได้', words);
+    const list = await lookup(words, key);
     if (!list.length) return note('ไม่พบเพลงนี้ ลองพิมพ์ชื่อนักร้องเพิ่ม');
     $('results').replaceChildren(...list.map(v => el('li', {}, el('img', { src: v.img, alt: '', loading: 'lazy' }), el('div', { className: 't' }, el('b', { textContent: v.title }), el('small', { textContent: v.by })),
       el('button', { className: 'btn main', textContent: 'ร้องเลย', onclick: () => addVideo(v.id, v.title, true) }), el('button', { className: 'btn', textContent: 'เข้าคิว', onclick: () => addVideo(v.id, v.title) }))));
-  } catch (err) { note(err.message); }
+  } catch (err) { byHand(/API key|API v3/.test(err.message) && !ownKey() ? 'คีย์ค้นเพลงของแอปใช้ไม่ได้ แจ้งเจ้าของแอป ระหว่างนี้' : err.message, words); }
 };
 const showResults = () => $('find').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
 const note = t => $('results').replaceChildren(el('li', { className: 'none', textContent: t }));
 $('keybtn').onclick = () => { $('origin').textContent = location.origin + '/*'; $('key').value = pref.get('ytkey', ''); $('keydlg').returnValue = ''; $('keydlg').showModal(); };
-$('keydlg').onclose = () => { if ($('keydlg').returnValue === 'save') { pref.set('ytkey', $('key').value.trim()); note(apiKey() ? 'บันทึกคีย์แล้ว ค้นหาเพลงได้เลย' : 'ลบคีย์แล้ว'); } };
+$('keydlg').onclose = () => { if ($('keydlg').returnValue === 'save') { pref.set('ytkey', $('key').value.trim()); note(ownKey() ? 'บันทึกคีย์แล้ว ค้นหาเพลงได้เลย' : 'ลบคีย์ของเครื่องนี้แล้ว'); } };
 
 $('pick').onclick = () => $('files').click();
 $('files').onchange = async e => { await addFiles(e.target.files); e.target.value = ''; };
