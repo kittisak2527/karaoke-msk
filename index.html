@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#0b2522">
+<title>คาราโอเกะปีใหม่</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎤</text></svg>">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chonburi&family=Bai+Jamjuree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>.contact a{white-space:nowrap}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div id="gate" hidden>
+  <form id="gateform">
+    <p class="gatetitle" id="appname"></p>
+    <p>แอปของ <b class="ownername"></b></p>
+    <div id="codebox">
+    <label for="code">วางรหัสหรือลิงก์ที่ได้รับ</label>
+    <input id="code" type="password" autocomplete="off" spellcheck="false">
+    <button id="gatego" class="btn main">เข้าใช้งาน</button>
+    </div>
+    <div id="loginbox" hidden>
+      <p>รหัสของ <b id="loginshop"></b> เข้าสู่ระบบเพื่อเริ่มใช้งาน</p>
+      <button type="button" id="glogin" class="btn main">เข้าสู่ระบบด้วย Google</button>
+      <p class="privacy">เมื่อเข้าสู่ระบบ แอปจะเก็บชื่อ อีเมล ร้าน และเวลาเข้าออก เพื่อดูแลสิทธิ์การใช้งาน เจ้าของแอปเห็นข้อมูลนี้คนเดียว และลบเมื่อครบ <span id="keepdays"></span> วัน ขอดูหรือขอลบข้อมูลได้ตามเบอร์ด้านล่าง</p>
+      <button type="button" id="othercode" class="link">ใช้รหัสอื่น</button>
+    </div>
+    <p id="gatemsg" role="status" aria-live="polite"></p>
+    <p class="contact"></p>
+  </form>
+</div>
+<section id="stage" aria-label="เวที">
+  <canvas id="floor" aria-hidden="true"></canvas>
+  <div id="bulbs" aria-hidden="true"></div>
+  <div class="slot" id="slotL"></div>
+  <main id="center">
+    <h1>คาราโอเกะปีใหม่</h1>
+    <form id="searchform">
+      <input id="q" type="search" placeholder="ชื่อเพลง หรือวางลิงก์ YouTube" autocomplete="off" aria-label="ชื่อเพลงหรือลิงก์ YouTube">
+      <button class="btn main">ค้นหา</button>
+    </form>
+    <div id="renew" role="alert" hidden><div><b id="renewtext"></b><span class="contact"></span></div><button id="renewok" class="btn">รับทราบ</button></div>
+    <div id="screen">
+      <div id="welcome">
+        <p class="lead">เลือกเพลง แล้วร้องเลย</p>
+        <p>ค้นจาก YouTube หรือเปิดไฟล์เพลงในเครื่อง</p>
+        <button id="demo" class="btn main">ลองเพลงตัวอย่าง</button>
+      </div>
+      <div id="ytbox" hidden><div id="yt"></div></div>
+      <div id="filebox" hidden>
+        <video id="media" playsinline></video>
+        <canvas id="wave" aria-hidden="true"></canvas>
+        <div id="lyrics"></div>
+      </div>
+    </div>
+    <div id="now"><b id="title">ยังไม่ได้เลือกเพลง</b><span id="beatinfo"></span></div>
+    <div id="seekrow"><span id="tnow">0:00</span><input id="seek" type="range" min="0" max="1" step="0.1" value="0" aria-label="ตำแหน่งเพลง" disabled><span id="tend">0:00</span></div>
+    <div id="controls">
+      <button id="play" class="btn main" disabled>เล่น</button>
+      <button id="next" class="btn" disabled>เพลงถัดไป</button>
+      <button id="rec" class="btn rec" disabled><i></i><span>อัดเพลงนี้</span></button>
+      <button id="tap" class="btn" disabled title="กดตามจังหวะเพลง 4–8 ครั้ง (หรือกดปุ่ม T)">เคาะจังหวะ</button>
+      <button id="half" class="btn small" disabled title="นักเต้นช้าลงครึ่งหนึ่ง">เต้นช้าลง</button>
+      <button id="twice" class="btn small" disabled title="นักเต้นเร็วขึ้นเท่าตัว">เต้นเร็วขึ้น</button>
+      <div id="keybox" role="group" aria-label="คีย์เพลง" hidden><button id="kdown" class="btn" aria-label="ลดคีย์">−</button><output id="keyv">คีย์ 0</output><button id="kup" class="btn" aria-label="เพิ่มคีย์">+</button></div>
+      <div id="ytkeybox" role="group" aria-label="หาคีย์อื่น" hidden><button class="btn small" data-k="คีย์ผู้ชาย">หาคีย์ชาย</button><button class="btn small" data-k="คีย์ผู้หญิง">หาคีย์หญิง</button></div>
+      <button id="full" class="btn">เต็มจอ</button>
+    </div>
+    <p id="msg" role="status" aria-live="polite"></p>
+    <p id="credit">แอปของ <b class="ownername"></b> <span id="license"></span> <button id="switch" class="link" hidden>ออกจากระบบ</button> <button id="makepass" class="link" hidden>ออกรหัสให้ร้าน</button> <button id="openadmin" class="link" hidden>ผู้ใช้งาน</button></p>
+  </main>
+  <div class="slot" id="slotR"></div>
+</section>
+
+<section id="mixer" aria-label="ปรับเสียง">
+  <label class="knob"><span>เสียงเพลง <output id="volv">90%</output></span><input id="vol" type="range" min="0" max="100" value="90"></label>
+  <label class="knob" id="cutknob"><span>ลดเสียงร้องเดิม <output id="cutv">ปิด</output></span><input id="cut" type="range" min="0" max="100" value="0"></label>
+  <label class="knob"><span>เสียงไมค์ในคลิป <output id="micv">120%</output></span><input id="micvol" type="range" min="0" max="300" value="120"></label>
+  <label class="knob"><span>เสียงก้อง <output id="echov">25%</output></span><input id="echo" type="range" min="0" max="70" value="25"></label>
+  <label class="knob"><span>เลื่อนดนตรีให้ตรงเสียงร้อง <output id="syncv"></output></span><input id="sync" type="range" min="0" max="400" step="5" value="60"></label>
+  <div class="knob mic"><button id="mic" class="btn">เปิดไมค์</button><div id="micbar"><i></i></div></div>
+  <label class="check"><input id="mon" type="checkbox"> ฟังเสียงตัวเอง (ใส่หูฟังเท่านั้น)</label>
+  <label class="check"><input id="auto" type="checkbox"> อัดทุกเพลงอัตโนมัติ</label>
+</section>
+
+<div id="panels">
+  <section class="panel" id="find">
+    <h2>เลือกเพลง</h2>
+    <div class="row">
+      <label class="check"><input id="kara" type="checkbox" checked> หาเวอร์ชันคาราโอเกะ</label>
+      <button id="keybtn" class="link">ตั้งค่า API key</button>
+    </div>
+    <button id="pick" class="drop">เปิดไฟล์เพลงในเครื่อง <small>MP3, M4A, WAV, MP4 และเนื้อเพลง .lrc ชื่อเดียวกัน ลากมาวางได้</small></button>
+    <input id="files" type="file" multiple hidden accept="audio/*,video/mp4,video/webm,.lrc,.txt">
+    <ul id="results"></ul>
+  </section>
+  <section class="panel">
+    <h2>คิวเพลง <span id="qcount"></span></h2>
+    <ol id="queue"></ol>
+  </section>
+  <section class="panel">
+    <h2>เพลงที่อัดไว้</h2>
+    <ul id="takes"></ul>
+  </section>
+</div>
+
+<footer id="foot">© <span id="year"></span> <span class="ownername"></span> สงวนลิขสิทธิ์ตัวแอป เพลงและวิดีโอเป็นของเจ้าของลิขสิทธิ์แต่ละราย</footer>
+
+<dialog id="admindlg">
+  <div class="row"><h2>ผู้ใช้งาน</h2><button type="button" id="adminclose" class="btn">ปิด</button></div>
+  <p id="adminmsg" role="status" aria-live="polite"></p>
+  <div id="adminlogin" hidden><p>เข้าสู่ระบบด้วยบัญชี Google ของเจ้าของแอป</p><button type="button" id="admingo" class="btn main">เข้าสู่ระบบด้วย Google</button></div>
+  <div id="rulesbox" hidden>
+    <p>บัญชี <b id="who"></b> ยังไม่มีสิทธิ์เจ้าของ ถ้านี่คือบัญชีเจ้าของ ให้คัดลอกกฎนี้ไปวางใน Firebase ที่ Realtime Database แท็บ Rules แล้วกด Publish</p>
+    <textarea id="rules" readonly rows="7" aria-label="กฎฐานข้อมูล"></textarea>
+    <div class="row"><button type="button" id="copyrules" class="btn main">คัดลอกกฎ</button><button type="button" id="adminretry" class="btn">ลองเชื่อมต่ออีกครั้ง</button></div>
+  </div>
+  <div id="board" hidden>
+    <div id="stats"><div><b id="nlive"></b>กำลังใช้งาน</div><div><b id="ntoday"></b>คนวันนี้</div><div><b id="npass"></b>รหัสที่ใช้ได้</div></div>
+    <h3>กำลังใช้งานตอนนี้</h3><ul id="live" class="rows"></ul>
+    <h3>รหัสร้าน</h3><ul id="passlist" class="rows"></ul>
+    <div class="row"><h3>ประวัติการใช้งาน</h3><button type="button" id="csv" class="btn small">ดาวน์โหลดเป็น Excel (CSV)</button></div>
+    <input id="hq" type="search" placeholder="ค้นชื่อ ร้าน หรือวันที่" aria-label="ค้นประวัติ">
+    <div class="scroll"><table><thead><tr><th>วันที่</th><th>เวลา</th><th>ใช้นาน</th><th>ชื่อ</th><th>ร้าน</th></tr></thead><tbody id="history"></tbody></table></div>
+    <p id="hnote"></p>
+    <button type="button" id="adminout" class="link">ออกจากบัญชี Google</button>
+  </div>
+</dialog>
+
+<dialog id="passdlg">
+  <h2>ออกรหัสให้ร้าน</h2>
+  <label class="field">ชื่อร้านหรือผู้ใช้<input id="shop" maxlength="40" autocomplete="off"></label>
+  <div class="two"><label class="field">เริ่มใช้<input id="from" type="datetime-local"></label><label class="field">หมดเวลา<input id="until" type="datetime-local"></label></div>
+  <div id="quick" class="row"><button type="button" class="btn small" data-h="3">3 ชั่วโมง</button><button type="button" class="btn small" data-h="24">1 วัน</button><button type="button" class="btn small" data-h="168">7 วัน</button><button type="button" class="btn small" data-h="720">30 วัน</button></div>
+  <label class="check"><input id="sharekey" type="checkbox"> ให้ร้านค้นเพลงด้วย API key ของฉัน (คนที่ได้ลิงก์จะเห็นคีย์ได้)</label>
+  <label class="check" id="onerow" hidden><input id="oneonly" type="checkbox" checked> ใช้ได้ทีละ 1 เครื่อง</label>
+  <label class="field" id="ownerrow">รหัสเจ้าของ<input id="ownercode" type="password" autocomplete="off"></label>
+  <div class="row"><button type="button" id="passgo" class="btn main">สร้างลิงก์</button><button type="button" id="passclose" class="btn">ปิด</button></div>
+  <p id="passmsg" role="status" aria-live="polite"></p>
+  <div id="passout" class="row" hidden><input id="passlink" readonly aria-label="ลิงก์สำหรับร้าน"><button type="button" id="copypass" class="btn main">คัดลอกลิงก์</button></div>
+  <ul id="issued"></ul>
+  <button type="button" id="logout" class="link">ล็อกแอปในเครื่องนี้</button>
+</dialog>
+
+<dialog id="keydlg">
+  <form method="dialog">
+    <h2>ค้นเพลง YouTube ในแอปนี้</h2>
+    <ol>
+      <li>เปิด <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API v3</a> แล้วกด <b>Enable</b> (ถ้าเห็นปุ่ม Disable API แปลว่าเปิดแล้ว)</li>
+      <li>เปิด <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Credentials</a> กด <b>Create credentials</b> แล้วเลือก <b>API key</b></li>
+      <li>ตั้งชื่อ Karaoke ในส่วน <b>Application restrictions</b> เลือก <b>Websites</b> แล้วเพิ่ม <code id="origin"></code></li>
+      <li>ในส่วน <b>API restrictions</b> เลือกเฉพาะ <b>YouTube Data API v3</b> แล้วกดสร้าง</li>
+      <li>คัดลอกคีย์มาวางด้านล่าง</li>
+    </ol>
+    <input id="key" type="password" autocomplete="off" placeholder="API key" aria-label="API key">
+    <p>คีย์เก็บในเบราว์เซอร์เครื่องนี้เท่านั้น ถ้ายังไม่มีคีย์ ใช้วิธีวางลิงก์ YouTube ได้</p>
+    <div class="row"><button class="btn main" value="save">บันทึกคีย์</button><button class="btn" value="cancel">ปิด</button></div>
+  </form>
+</dialog>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
