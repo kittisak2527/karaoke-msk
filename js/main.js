@@ -43,6 +43,7 @@ async function onEnd() { const s = app.cur; onPause(); await stopRec(); if (app.
 async function playSong(song) {
   if (!access.ok()) return lock();
   if (app.cur) { app.playing = false; await stopRec(); }
+  if (app.cur !== song) floor?.restyle();
   app.cur = song; app.autoDone = false; taps = [];
   $('welcome').hidden = true; $('ytbox').hidden = song.kind !== 'yt'; $('filebox').hidden = song.kind !== 'file';
   $('title').textContent = song.title; $('play').textContent = 'เล่น'; say('');

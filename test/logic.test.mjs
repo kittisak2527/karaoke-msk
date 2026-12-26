@@ -84,3 +84,15 @@ test('รหัสร้านแบบสั้น', async () => {
   for (const c of all) { assert.match(c, /^[2-9A-HJKMNP-Z]{8}$/); assert.ok(isCode(c)); assert.equal(cleanCode(showCode(c).toLowerCase()), c); }
   assert.ok(isCode('08DCFDF766')); for (const x of ['TRIAL', 'GUEST', '', 'ABCD234', 'ABCD23456']) assert.ok(!isCode(x));
 });
+
+test('ท่าเต้นทุกท่าขยับต่อเนื่อง และแขนขาเอื้อมถึง', async () => {
+  const { MOVES, newOrder, choreography } = await import('../js/moves.js'), names = Object.keys(MOVES);
+  assert.ok(names.length >= 20); const flat = p => Object.entries(p).filter(([k]) => k !== 'spin').flatMap(([, v]) => v);
+  for (const n of names) for (const k of [-1, 0, 1]) for (let b = -8; b < 16; b += 0.02) {
+    const p = MOVES[n](b, k), q = MOVES[n](b + 0.02, k); assert.ok(flat(p).every(Number.isFinite), n);
+    assert.ok(Math.max(...flat(p).map((v, i) => Math.abs(v - flat(q)[i]))) < 0.25, n + ' กระตุกที่ ' + b);
+    for (const [f, s] of [[p.fl, -1], [p.fr, 1]]) { assert.ok(f[1] >= 0, n + ' เท้าจมพื้น'); assert.ok(Math.hypot(f[0] - p.x - s * 0.078, f[1] + 0.06 - p.y + 0.04, f[2] - p.z) < 0.83, n + ' ขายาวเกิน'); }
+    for (const [h, s] of [[p.l, -1], [p.r, 1]]) assert.ok(Math.hypot(h[0] - s * 0.165, h[1] - 1.23, h[2]) < 0.68, n + ' แขนยาวเกิน');
+  }
+  const o = newOrder(); assert.deepEqual([...o].sort((x, y) => x - y), names.map((_, i) => i)); assert.ok(flat(choreography(-3.3, o)).every(Number.isFinite));
+});
