@@ -1,7 +1,7 @@
 // หน้าดูผู้ใช้งานของเจ้าของ
 import { cloud, start, signIn, signOut, watchAll, patchPass, freeClaim, setPromo, setKey, patchTrial, freeTrial, prune, denied } from './cloud.js';
 import { rulesFor } from './rules.js';
-import { leftText } from './license.js';
+import { leftText, showCode } from './license.js';
 import { KEEP_DAYS, TRIAL_HOURS, GUEST_MINUTES } from './config.js';
 import { pref } from './store.js';
 import { checkKey } from './youtube.js';
@@ -11,7 +11,7 @@ const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.crea
 const day = ms => new Date(ms).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
 const hm = ms => new Date(ms).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
 const shopOf = s => s.pass === 'TRIAL' ? 'ใช้ฟรี' : s.shop;
-let data = {}, stop = null, timer, clock, copyLink;
+let data = {}, stop = null, timer, clock, copyCode;
 
 export const online = (s, now) => s.on === true && now - s.last < 3 * 60000; // เครื่องค้างจนไม่ส่งสัญญาณเกิน 3 นาที ถือว่าออกแล้ว
 export const usedText = (s, now) => leftText(Math.max(0, (online(s, now) ? now : s.last) - s.start) / 1000);
@@ -29,14 +29,13 @@ function draw() {
   $('nlive').textContent = live.length; $('ntoday').textContent = new Set(today.map(s => s.uid)).size; $('npass').textContent = passes.filter(p => !p.off && p.e * 1000 > now).length;
   $('live').replaceChildren(...(live.length ? live.map(s => el('li', {}, el('i', { className: 'dot' }), el('div', { className: 't' }, el('b', { textContent: s.name }), el('small', { textContent: `${shopOf(s)} · ${s.email}` })), el('span', { textContent: `เข้า ${hm(s.start)} · ${usedText(s, now)}` }))) : [el('li', { className: 'none', textContent: 'ตอนนี้ไม่มีคนใช้งาน' })]));
 
-  const links = Object.fromEntries(pref.get('issued', []).map(p => [p.id, p.link]));
   $('passlist').replaceChildren(...(passes.length ? passes.map(p => {
     const left = p.e - now / 1000, held = (data.claims || []).some(c => c.id === p.id);
     const b = (textContent, onclick) => el('button', { type: 'button', className: 'btn small', textContent, onclick });
-    return el('li', { className: p.off || left <= 0 ? 'dim' : '' }, el('div', { className: 't' }, el('b', { textContent: p.n }), el('small', { textContent: `${p.off ? 'ยกเลิกแล้ว' : left > 0 ? 'เหลือ ' + leftText(left) : 'หมดเวลา'} · ถึง ${day(p.e * 1000)} ${hm(p.e * 1000)}${p.one ? ' · 1 เครื่อง' : ''} · ${p.id}` })),
-      b('ต่อ 24 ชม.', act(() => patchPass(p.id, { e: Math.round(Math.max(p.e, now / 1000) + 86400), off: null }))),
+    return el('li', { className: p.off || left <= 0 ? 'dim' : '' }, el('div', { className: 't' }, el('b', { textContent: p.n }), el('small', { textContent: `${p.off ? 'ยกเลิกแล้ว' : left > 0 ? 'เหลือ ' + leftText(left) : 'หมดเวลา'} · ถึง ${day(p.e * 1000)} ${hm(p.e * 1000)}${p.one ? ' · 1 เครื่อง' : ''} · รหัส ${showCode(p.id)}` })),
+      ...[5, 24].map(h => b(`ต่อ ${h} ชม.`, act(() => patchPass(p.id, { e: Math.round(Math.max(p.e, now / 1000) + h * 3600), off: null })))),
       ...(p.off ? [b('เปิดใช้', act(() => patchPass(p.id, { off: null })))] : left > 0 ? [b('ยกเลิก', act(() => patchPass(p.id, { off: true })))] : []),
-      ...(held ? [b('ปลดเครื่อง', act(() => freeClaim(p.id)))] : []), ...(links[p.id] ? [b('คัดลอกลิงก์', e => copyLink(links[p.id], e.target))] : []));
+      ...(held ? [b('ปลดเครื่อง', act(() => freeClaim(p.id)))] : []), b('คัดลอกรหัส', e => copyCode(showCode(p.id), e.target)));
   }) : [el('li', { className: 'none', textContent: 'ยังไม่ได้ออกรหัส กด "ออกรหัสให้ร้าน"' })]));
 
   const key = data.search?.key; $('ykstate').textContent = key ? `ตั้งแล้ว (ลงท้าย ${key.slice(-4)}) คนที่ล็อกอินค้นเพลงได้เลย` : 'ยังไม่ได้ตั้ง ร้านต้องวางลิงก์ YouTube เอง'; $('ykdel').hidden = !key;
@@ -68,7 +67,7 @@ function connect() {
 }
 
 export function initAdmin(o) {
-  clock = o.now; copyLink = o.copy;
+  clock = o.now; copyCode = o.copy;
   $('openadmin').hidden = !cloud.on; if (!cloud.on) return;
   $('openadmin').onclick = async () => { $('admindlg').showModal(); $('ykmsg').textContent = ''; $('ykey').value = ''; say('กำลังเชื่อมต่อ…'); try { await start(); connect(); } catch { say('ต่อ Firebase ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่'); } clearInterval(timer); timer = setInterval(() => data.sessions && !$('board').hidden && draw(), 20000); };
   $('admindlg').onclose = () => { clearInterval(timer); stop?.(); stop = null; };

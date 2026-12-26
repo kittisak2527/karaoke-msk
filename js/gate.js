@@ -1,7 +1,7 @@
 // หน้าใส่รหัส และหน้าออกรหัสของเจ้าของ
-import { unlockOwner, issue, verify, status, leftText, cleanCode } from './license.js';
+import { unlockOwner, issue, verify, status, leftText, cleanCode, newCode, isCode, showCode } from './license.js';
 import { OWNER_KEY } from './owner-key.js';
-import { APP_NAME, OWNER_NAME, OWNER_PHONE, WARN_MINUTES, PUBLIC_URL, REVOKED, KEEP_DAYS, TRIAL_HOURS, GUEST_MINUTES } from './config.js';
+import { APP_NAME, OWNER_NAME, OWNER_PHONE, WARN_MINUTES, PUBLIC_URL, REVOKED, KEEP_DAYS, MIN_HOURS, TRIAL_HOURS, GUEST_MINUTES } from './config.js';
 import { pref } from './store.js';
 import { cloud, start, signIn, signOut, getPass, watchPass, watchClaim, claim, openSession, savePass, watchPromo, getTrial, startTrial, watchTrial, denied } from './cloud.js';
 import { initAdmin } from './admin.js';
@@ -79,8 +79,8 @@ async function goTrial(out) {
 async function enterOnline(token, pass) {
   pending = token;
   try {
-    await start(); if (!cloud.user) { pref.set('pass', token); askLogin(pass.n); show(true); return null; }
-    const rec = await getPass(pass.id); if (!rec) { askLogin(''); return 'ไม่พบรหัสนี้ในระบบ ติดต่อเจ้าของแอป'; }
+    await start(); if (!cloud.user) { pref.set('pass', token); askLogin(pass.code ? 'รหัส ' + showCode(pass.id) : 'รหัสของ ' + pass.n); show(true); return null; }
+    const rec = await getPass(pass.id); if (!rec) { if (pref.get('pass', '') === token) pref.set('pass', ''); askLogin(''); return 'ไม่พบรหัสนี้ ตรวจตัวอักษรอีกครั้ง หรือติดต่อเจ้าของแอป'; }
     const full = { ...pass, ...rec, id: pass.id }, s = status(full, now(), REVOKED);
     if (s !== 'ok' && s !== 'expired') { askLogin(''); return s === 'early' ? `รหัสนี้เริ่มใช้ได้ ${dateText(full.s)}` : WHY[s]; }
     if (s === 'ok' && full.one && !await claim(pass.id, device())) { askLogin(''); return 'รหัสนี้ใช้กับเครื่องอื่นอยู่ ติดต่อเจ้าของแอปเพื่อปลดเครื่อง'; }
@@ -101,6 +101,7 @@ async function enterOnline(token, pass) {
 
 async function useToken(token) {
   if (token === TRIAL) return enterTrial(); if (token === GUEST) return enterGuest();
+  if (cloud.on && isCode(token)) return enterOnline(token, { id: token, n: '', code: true });
   const pass = await verify(token, OWNER_KEY);
   if (cloud.on && pass && !pass.o) return enterOnline(token, pass);
   leave(); const s = status(pass, now(), REVOKED);
@@ -125,8 +126,8 @@ function drawIssued() {
   const list = pref.get('issued', []);
   $('issued').replaceChildren(...list.map(p => {
     const li = document.createElement('li'), t = document.createElement('span'), b = document.createElement('button');
-    t.textContent = `${p.n} · ${p.e < now() ? 'หมดอายุแล้ว' : 'ถึง ' + dateText(p.e)} · เลขที่ ${p.id}`;
-    b.type = 'button'; b.className = 'btn small'; b.textContent = 'คัดลอกลิงก์'; b.onclick = () => copy(p.link, b); li.append(t, b); return li;
+    t.textContent = `${p.n} · ${p.e < now() ? 'หมดอายุแล้ว' : 'ถึง ' + dateText(p.e)} · ${showCode(p.id)}`;
+    b.type = 'button'; b.className = 'btn small'; b.textContent = cloud.on ? 'คัดลอกรหัส' : 'คัดลอกลิงก์'; b.onclick = () => copy(cloud.on ? showCode(p.id) : p.link, b); li.append(t, b); return li;
   }));
 }
 async function copy(text, b) {
@@ -135,19 +136,24 @@ async function copy(text, b) {
 }
 async function create() {
   const say = t => { $('passmsg').textContent = t; }; say('');
-  if (!signer) {
+  if (!cloud.on && !signer) {
     signer = await unlockOwner($('ownercode').value, OWNER_KEY); $('ownercode').value = '';
     if (!signer) return say('รหัสเจ้าของไม่ถูกต้อง'); $('ownerrow').hidden = true;
   }
   const n = $('shop').value.trim(), s = new Date($('from').value) / 1000, e = new Date($('until').value) / 1000;
   if (!n) return say('ใส่ชื่อร้านหรือผู้ใช้ก่อน'); if (!s || !e) return say('เลือกวันเวลาให้ครบ');
   if (e <= s || e <= now()) return say('เวลาหมดอายุต้องอยู่หลังเวลาเริ่ม และยังไม่ผ่านไป');
-  const id = Array.from(crypto.getRandomValues(new Uint8Array(5)), x => x.toString(16).padStart(2, '0')).join('').toUpperCase();
+  if (e - s < MIN_HOURS * 3600) return say(`กำหนดเวลาอย่างน้อย ${MIN_HOURS} ชั่วโมง`);
+  const id = newCode();
   const k = $('sharekey').checked ? pref.get('ytkey', '') : '';
   const one = cloud.on && $('oneonly').checked;
   if (cloud.on) {
-    try { await start(); if (!cloud.user) return say('กด "ผู้ใช้งาน" แล้วเข้าสู่ระบบ Google ก่อนออกรหัส'); await savePass(id, { n, s, e, ...(one && { one: true }), made: Date.now() }); }
+    try { await start(); if (!cloud.user) { try { await signIn(); } catch (x) { return say(x.message); } } await savePass(id, { n, s, e, ...(one && { one: true }), made: Date.now() }); }
     catch (x) { return say(denied(x) ? 'บัญชี Google นี้ไม่ใช่บัญชีเจ้าของ' : 'บันทึกรหัสเข้าระบบไม่ได้ ลองใหม่'); }
+  }
+  if (cloud.on) { // ร้านพิมพ์รหัสสั้นเอง ข้อมูลเวลาอยู่ในฐานข้อมูล
+    pref.set('issued', [{ id, n, e }, ...pref.get('issued', [])].slice(0, 30)); $('passlink').value = showCode(id); $('passout').hidden = false; drawIssued();
+    return say(`ใช้ได้ถึง ${dateText(e)} ให้ร้านเปิด ${(PUBLIC_URL || location.origin + location.pathname).replace(/^https?:\/\//, '')} แล้วใส่รหัสนี้`);
   }
   const token = await issue({ id, n, s, e, ...(k && { k }) }, signer), link = (PUBLIC_URL || location.origin + location.pathname) + '#pass=' + token;
   pref.set('issued', [{ id, n, e, link }, ...pref.get('issued', [])].slice(0, 30));
@@ -155,8 +161,8 @@ async function create() {
   say(!PUBLIC_URL && /^(localhost|127\.)/.test(location.hostname) ? 'ตอนนี้ลิงก์เปิดได้เฉพาะเครื่องนี้ ต้องขึ้น GitHub ก่อนจึงส่งให้ร้านได้' : `ใช้ได้ถึง ${dateText(e)}`);
 }
 function openMaker() {
-  const t = new Date(now() * 1000); $('from').value = local(t); $('until').value = local(new Date(+t + 864e5));
-  $('ownerrow').hidden = !!signer; $('passout').hidden = true; $('passmsg').textContent = ''; $('sharerow').hidden = cloud.on; $('sharekey').disabled = cloud.on || !pref.get('ytkey', ''); if ($('sharekey').disabled) $('sharekey').checked = false;
+  const t = new Date(now() * 1000); $('from').value = local(t); $('until').value = local(new Date(+t + MIN_HOURS * 36e5));
+  $('ownerrow').hidden = cloud.on || !!signer; $('passout').hidden = true; $('passmsg').textContent = ''; $('sharerow').hidden = cloud.on; $('sharekey').disabled = cloud.on || !pref.get('ytkey', ''); if ($('sharekey').disabled) $('sharekey').checked = false;
   $('onerow').hidden = !cloud.on; if (cloud.on) start().catch(() => {});
   drawIssued(); $('passdlg').showModal();
 }
@@ -174,14 +180,16 @@ export async function initGate(o) {
     $('gatego').disabled = true; $('gatemsg').textContent = 'กำลังตรวจรหัส…';
     let msg; const t = tokenIn(v);
     if (t) msg = await useToken(t);
+    else if (cloud.on && isCode(cleanCode(v))) msg = await useToken(cleanCode(v));
     else { const key = cleanCode(v).length === 16 && await unlockOwner(v, OWNER_KEY); if (key) { signer = key; msg = await useToken(await issue({ id: 'OWNER', o: 1, n: OWNER_NAME }, key)); } else msg = WHY.none; }
-    if (!msg) $('code').value = ''; $('gatemsg').textContent = msg || ''; $('gatego').disabled = false;
+    if (!msg) { $('code').value = ''; $('code').type = 'text'; } $('gatemsg').textContent = msg || ''; $('gatego').disabled = false;
   };
   $('glogin').onclick = async () => {
     $('glogin').disabled = true; $('gatemsg').textContent = '';
     try { await signIn(); const m = await useToken(pending); if (m) $('gatemsg').textContent = m; } catch (e) { $('gatemsg').textContent = e.message; }
     $('glogin').disabled = false;
   };
+  $('code').oninput = () => { $('code').type = cleanCode($('code').value).length > 10 ? 'password' : 'text'; }; // รหัสร้านต้องอ่านทวนได้ ส่วนรหัสเจ้าของยาวกว่าและต้องปิดไว้
   $('othercode').onclick = () => { pending = null; pref.set('pass', ''); askLogin(''); $('gatemsg').textContent = ''; $('code').focus(); };
   $('trialgo').textContent = `ใช้ฟรี ${TRIAL_HOURS} ชม. ล็อกอินด้วย Google`; $('guestgo').textContent = `ลองก่อน ${GUEST_MINUTES} นาที ไม่ต้องล็อกอิน`;
   $('trialgo').onclick = () => goTrial(t => { $('gatemsg').textContent = t; }); $('guestgo').onclick = () => { $('gatemsg').textContent = enterGuest(); };
@@ -194,7 +202,7 @@ export async function initGate(o) {
   $('makepass').onclick = openMaker; $('passgo').onclick = create; $('passclose').onclick = () => $('passdlg').close();
   $('copypass').onclick = () => copy($('passlink').value, $('copypass'));
   for (const b of $('quick').children) b.onclick = () => { const f = new Date($('from').value || now() * 1000); $('until').value = local(new Date(+f + b.dataset.h * 36e5)); };
-  $('logout').onclick = async () => { $('passdlg').close(); signer = null; access.pass = null; pref.set('pass', ''); if (cloud.user) await signOut(); await lock('ออกจากโหมดเจ้าของแล้ว วางลิงก์ร้านหรือรหัสเจ้าของเพื่อเข้าใหม่'); };
+  $('logout').onclick = async () => { $('passdlg').close(); signer = null; access.pass = null; pref.set('pass', ''); if (cloud.user) await signOut(); await lock('ออกจากโหมดเจ้าของแล้ว ใส่รหัสร้านหรือรหัสเจ้าของเพื่อเข้าใหม่'); };
 
   await syncClock(); setInterval(syncClock, 3e5);
   const fromLink = async () => { const t = location.hash.startsWith('#pass=') && tokenIn(location.hash); if (!t) return null; history.replaceState(null, '', location.pathname + location.search); return useToken(t); };

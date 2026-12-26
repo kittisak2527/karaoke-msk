@@ -16,6 +16,9 @@ a{color:var(--gold)}
 #head{display:flex;align-items:center;gap:6px 20px}
 #head form{flex:1;margin:0}
 .slot{align-self:end;justify-self:center;width:calc(100%*var(--dancer,.8));height:calc(100%*var(--dancer,.8))}
+#stage.cam{--side:calc(190px*max(var(--dancer,.8),.9))}
+#stage .slot.cam{position:relative;z-index:1;width:100%;max-width:340px;height:auto;max-height:100%;aspect-ratio:3/4;border:3px solid var(--gold);border-radius:var(--r);background:#04100f;overflow:hidden}
+video.cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
 #screen{position:relative;aspect-ratio:16/9;margin-top:8px;background:#04100f;border:3px solid var(--gold);border-radius:var(--r);overflow:hidden}
 #ytbox,#filebox,#welcome{position:absolute;inset:0}
 #ytbox iframe{width:100%;height:100%;border:0;display:block}
@@ -93,6 +96,7 @@ dialog p{margin:10px 0;color:var(--soft);font-size:15px}
   #stage,.show #stage{grid-template-columns:1fr 1fr;gap:0;padding:40px 12px 10px}
   #center{grid-column:1/-1;grid-row:1}
   .slot,.show .slot{width:100%;height:calc(240px*var(--dancer,.8));grid-row:2}
+  #stage .slot.cam{width:auto;height:240px}
   #head{flex-wrap:wrap;justify-content:center}
   #head form{flex-basis:100%}
   #sizeknob{display:none}
@@ -130,6 +134,7 @@ code{padding:1px 6px;border-radius:5px;background:var(--deep);user-select:all;ov
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0 12px}
 #quick{justify-content:flex-start}
 #passout{flex-wrap:nowrap}
+#passlink{font-size:22px;font-weight:700;letter-spacing:.08em;text-align:center;color:var(--gold)}
 #issued{list-style:none;padding:0;max-height:170px;overflow:auto;font-size:14px}
 #issued li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
 

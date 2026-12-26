@@ -27,6 +27,15 @@ export async function verify(token, K) {
     return JSON.parse(new TextDecoder().decode(unb64(body)));
   } catch { return null; }
 }
+// รหัสร้านแบบสั้น: ไม่ใช้ 0 O 1 I L ที่อ่านสับสน รหัสรุ่นแรก (10 ตัว) ยังใช้ได้
+const ABC = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+export function newCode() {
+  let s = ''; while (s.length < 8) for (const x of crypto.getRandomValues(new Uint8Array(16))) if (x < 248 && s.length < 8) s += ABC[x % 31];
+  return s;
+}
+export const isCode = s => /^([A-Z0-9]{8}|[A-F0-9]{10})$/.test(s);
+export const showCode = s => s.length === 8 ? s.slice(0, 4) + '-' + s.slice(4) : s;
+
 // เวลาเป็นวินาที; o = เจ้าของ, s = เริ่ม, e = หมดอายุ
 export function status(pass, now, revoked = []) {
   if (!pass) return 'none';

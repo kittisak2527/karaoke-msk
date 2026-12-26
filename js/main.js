@@ -6,6 +6,7 @@ import { allTakes, saveTake, dropTake, pref } from './store.js';
 import { YOUTUBE_API_KEY } from './config.js';
 import { access, initGate, lock } from './gate.js';
 import { sharedKey } from './cloud.js';
+import { initCamera, closeCamera } from './camera.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -308,5 +309,5 @@ function tick(t) {
 requestAnimationFrame(tick);
 
 app.queue = pref.get('queue', []).filter(s => s?.vid).map(s => ({ kind: 'yt', vid: s.vid, title: s.title, id: ++uid }));
-applyMix(); drawQueue(); drawTakes();
-initGate({ say, busy: () => app.playing, async onLock() { tube.pause(); media.pause(); app.playing = false; await stopRec(); if (document.fullscreenElement) await document.exitFullscreen().catch(() => {}); } });
+applyMix(); drawQueue(); drawTakes(); initCamera(say);
+initGate({ say, busy: () => app.playing, async onLock() { closeCamera(); tube.pause(); media.pause(); app.playing = false; await stopRec(); if (document.fullscreenElement) await document.exitFullscreen().catch(() => {}); } });

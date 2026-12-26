@@ -77,3 +77,10 @@ test('รหัสเข้าใช้: ของแท้ผ่าน ขอ�
   assert.equal(status(data, 150, ['A']), 'revoked'); assert.equal(status({ id: 'x' }, 1), 'none'); assert.equal(status({ o: 1 }, 1), 'ok');
   assert.equal(leftText(3 * 3600 + 300), '3 ชม. 5 นาที'); assert.equal(leftText(86400 * 2), '2 วัน');
 });
+
+test('รหัสร้านแบบสั้น', async () => {
+  const { newCode, isCode, showCode, cleanCode } = await import('../js/license.js');
+  const all = Array.from({ length: 500 }, newCode); assert.equal(new Set(all).size, 500);
+  for (const c of all) { assert.match(c, /^[2-9A-HJKMNP-Z]{8}$/); assert.ok(isCode(c)); assert.equal(cleanCode(showCode(c).toLowerCase()), c); }
+  assert.ok(isCode('08DCFDF766')); for (const x of ['TRIAL', 'GUEST', '', 'ABCD234', 'ABCD23456']) assert.ok(!isCode(x));
+});

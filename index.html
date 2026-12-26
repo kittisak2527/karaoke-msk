@@ -25,12 +25,12 @@
       <span class="or">หรือ</span>
     </div>
     <div id="codebox">
-    <label for="code">วางรหัสหรือลิงก์ที่ได้รับ</label>
-    <input id="code" type="password" autocomplete="off" spellcheck="false">
+    <label for="code">ใส่รหัสที่ได้รับ</label>
+    <input id="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="เช่น ABCD-2345">
     <button id="gatego" class="btn main">เข้าใช้งาน</button>
     </div>
     <div id="loginbox" hidden>
-      <p>รหัสของ <b id="loginshop"></b> เข้าสู่ระบบเพื่อเริ่มใช้งาน</p>
+      <p><b id="loginshop"></b> เข้าสู่ระบบเพื่อเริ่มใช้งาน</p>
       <button type="button" id="glogin" class="btn main">เข้าสู่ระบบด้วย Google</button>
       <button type="button" id="othercode" class="link">ใช้รหัสอื่น</button>
     </div>
@@ -76,6 +76,8 @@
       <button id="twice" class="btn small" disabled title="นักเต้นเร็วขึ้นเท่าตัว">เต้นเร็วขึ้น</button>
       <div id="keybox" role="group" aria-label="คีย์เพลง" hidden><button id="kdown" class="btn" aria-label="ลดคีย์">−</button><output id="keyv">คีย์ 0</output><button id="kup" class="btn" aria-label="เพิ่มคีย์">+</button></div>
       <div id="ytkeybox" role="group" aria-label="หาคีย์อื่น" hidden><button class="btn small" data-k="คีย์ผู้ชาย">หาคีย์ชาย</button><button class="btn small" data-k="คีย์ผู้หญิง">หาคีย์หญิง</button></div>
+      <button id="camera" class="btn">เปิดกล้องหน้า</button>
+      <button id="camside" class="btn small" hidden>สลับฝั่งกล้อง</button>
       <button id="full" class="btn">เต็มจอ</button>
     </div>
     <p id="msg" role="status" aria-live="polite"></p>
@@ -152,13 +154,13 @@
   <h2>ออกรหัสให้ร้าน</h2>
   <label class="field">ชื่อร้านหรือผู้ใช้<input id="shop" maxlength="40" autocomplete="off"></label>
   <div class="two"><label class="field">เริ่มใช้<input id="from" type="datetime-local"></label><label class="field">หมดเวลา<input id="until" type="datetime-local"></label></div>
-  <div id="quick" class="row"><button type="button" class="btn small" data-h="3">3 ชั่วโมง</button><button type="button" class="btn small" data-h="24">1 วัน</button><button type="button" class="btn small" data-h="168">7 วัน</button><button type="button" class="btn small" data-h="720">30 วัน</button></div>
+  <div id="quick" class="row"><button type="button" class="btn small" data-h="5">5 ชั่วโมง</button><button type="button" class="btn small" data-h="12">12 ชั่วโมง</button><button type="button" class="btn small" data-h="24">1 วัน</button><button type="button" class="btn small" data-h="72">3 วัน</button><button type="button" class="btn small" data-h="168">7 วัน</button><button type="button" class="btn small" data-h="720">30 วัน</button></div>
   <label class="check" id="sharerow"><input id="sharekey" type="checkbox"> ให้ร้านค้นเพลงด้วย API key ของฉัน (คนที่ได้ลิงก์จะเห็นคีย์ได้)</label>
   <label class="check" id="onerow" hidden><input id="oneonly" type="checkbox" checked> ใช้ได้ทีละ 1 เครื่อง</label>
   <label class="field" id="ownerrow">รหัสเจ้าของ<input id="ownercode" type="password" autocomplete="off"></label>
-  <div class="row"><button type="button" id="passgo" class="btn main">สร้างลิงก์</button><button type="button" id="passclose" class="btn">ปิด</button></div>
+  <div class="row"><button type="button" id="passgo" class="btn main">สร้างรหัส</button><button type="button" id="passclose" class="btn">ปิด</button></div>
   <p id="passmsg" role="status" aria-live="polite"></p>
-  <div id="passout" class="row" hidden><input id="passlink" readonly aria-label="ลิงก์สำหรับร้าน"><button type="button" id="copypass" class="btn main">คัดลอกลิงก์</button></div>
+  <div id="passout" class="row" hidden><input id="passlink" readonly aria-label="รหัสสำหรับร้าน"><button type="button" id="copypass" class="btn main">คัดลอกรหัส</button></div>
   <ul id="issued"></ul>
 </dialog>
 

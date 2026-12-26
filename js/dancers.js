@@ -244,6 +244,7 @@ export class DanceFloor {
     if (hit) this.pulse = 1; this.pulse *= Math.exp(-dt * 6);
     const box = this.canvas.getBoundingClientRect(); this.r.setScissor(0, 0, w, h); this.r.setViewport(0, 0, w, h); this.r.clear();
     this.sides.forEach((s, i) => {
+      if (s.slot.classList.contains('cam')) return; // ฝั่งนี้เป็นภาพกล้อง
       const b = s.slot.getBoundingClientRect(); if (b.width < 20 || b.height < 20) return;
       s.frame(b.width, b.height);
       s.team.forEach(d => d.apply(p));
